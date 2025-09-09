@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>happy 350 streak — flame to photo mask</title>
+<style>
+  :root{
+    --bg1:#0c0f22; --bg2:#171a3d;
+    --text:#eaf0ff; --muted:#9aa3bf; --off:#9aa0b3;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    display:grid;place-items:center;overflow:hidden;color:var(--text);
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .stage{position:relative;width:min(94vw,460px);aspect-ratio:420/640;z-index:1;display:grid;place-items:center}
+  .card{position:absolute;inset:0;border-radius:24px;border:1px solid rgba(255,255,255,.08)}
+  .center{position:absolute;inset:0;display:grid;place-items:center;padding-top:18px}
+  svg.flame{width:min(62vw,320px);height:auto;overflow:visible}
+
+  /* OFF (grey) */
+  .flame-off{fill:var(--off);opacity:0;transform:translateY(8px) scale(.95);transition:.45s ease}
+  .flame-off.show{opacity:1;transform:translateY(0) scale(1)}
+
+  /* ON (lit) */
+  .flame-on{opacity:0;transform-origin:50% 80%;transition:opacity .35s ease, transform .35s ease;
+    filter:drop-shadow(0 0 24px rgba(255,208,90,.9)) drop-shadow(0 0 90px rgba(255,208,90,.5))}
+  .lit .flame-off{opacity:0}
+  .lit .flame-on{opacity:1}
+  .wick{fill:#333}
+
+  /* Flicker + Pulse */
+  @keyframes flicker{0%,100%{transform:scale(1) translateY(0) rotate(-1deg)}50%{transform:scale(1.04) translateY(-1px) rotate(1.8deg)}}
+  .flicker{animation:flicker 2.2s ease-in-out infinite}
+  @keyframes breathe{
+    0%,100%{transform:scale(1) rotate(-1deg);filter:drop-shadow(0 0 24px rgba(255,208,90,.85)) drop-shadow(0 0 80px rgba(255,208,90,.45))}
+    50%{transform:scale(1.06) rotate(1.2deg);filter:drop-shadow(0 0 36px rgba(255,208,90,1)) drop-shadow(0 0 120px rgba(255,208,90,.55))}
+  }
+  .pulse{animation:breathe 2.4s ease-in-out infinite}
+
+  /* Title */
+  .title{position:absolute;left:50%;bottom:22px;transform:translate(-50%,10px);text-align:center;opacity:0;transition:.6s ease;user-select:none;padding:0 10px}
+  .title.show{opacity:1;transform:translate(-50%,0)}
+  .title h1{
+    margin:0;font-weight:700;
+    font-family:"Segoe Script","Snell Roundhand","Bradley Hand","Apple Chancery","Comic Sans MS","Dancing Script","Pacifico",cursive;
+    font-size:clamp(22px,7vw,40px);letter-spacing:.01em;
+    background:linear-gradient(90deg,#fff,#ffda6b 50%,#ffa1d0 100%);-webkit-background-clip:text;background-clip:text;color:transparent
+  }
+  .title p{margin:.35rem 0 0;font-size:clamp(12px,3.5vw,16px);color:var(--muted);
+    font-family:"Segoe Script","Snell Roundhand","Bradley Hand",cursive}
+
+  /* Photo mask (flame-shaped frame) */
+  .photo-wrap{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  .flame-photo{
+    width:min(62vw,320px); aspect-ratio:220/260; opacity:0; transform:translateY(4px) scale(.98);
+    transition:opacity .6s ease, transform .6s ease;
+    filter:drop-shadow(0 8px 22px rgba(0,0,0,.45));
+  }
+  .flame-photo.show{opacity:1; transform:translateY(0) scale(1)}
+  .flame-photo img{
+    width:100%;height:100%;object-fit:cover;display:block;background:#222;
+    -webkit-mask:url(#flameMask) center/contain no-repeat;
+            mask:url(#flameMask) center/contain no-repeat;
+  }
+
+  /* Countdown */
+  .countdown{position:fixed;inset:0;display:flex;justify-content:center;align-items:center;background:rgba(0,0,0,.25);z-index:5}
+  .count-num{font-size:clamp(54px,16vw,110px);font-weight:900;opacity:0;transform:scale(.6);animation:pop .55s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes pop{60%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
+  .hidden{display:none!important}
+
+  @media (prefers-reduced-motion: reduce){ .flicker,.pulse{animation:none!important} }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="card" aria-hidden="true"></div>
+
+    <div class="center">
+      <svg class="flame" viewBox="0 0 220 260" role="img" aria-label="flame">
+        <defs>
+          <radialGradient id="g-flame" cx="50%" cy="55%" r="60%">
+            <stop offset="0%" stop-color="#fff9c0"/><stop offset="45%" stop-color="#ffd260"/><stop offset="100%" stop-color="#ff9a3c"/>
+          </radialGradient>
+          <radialGradient id="g-core" cx="50%" cy="60%" r="60%">
+            <stop offset="0%" stop-color="#ffffff"/><stop offset="70%" stop-color="#ffe077"/><stop offset="100%" stop-color="#ffb84a"/>
+          </radialGradient>
+          <mask id="flameMask" maskContentUnits="objectBoundingBox" maskUnits="objectBoundingBox">
+            <svg viewBox="0 0 220 260" width="100%" height="100%">
+              <path fill="#fff"
+                d="M110,82 C94,110 86,130 86,150
+                   c0,22 16,38 26,42
+                   c10,4 26,4 36,0
+                   c10,-4 26,-20 26,-42
+                   c0,-20 -8,-40 -24,-66
+                   c-8,-12 -12,-16 -12,-16
+                   s-4,4 -12,16 z"/>
+            </svg>
+          </mask>
+        </defs>
+
+        <ellipse cx="110" cy="228" rx="54" ry="8" fill="rgba(0,0,0,.35)"></ellipse>
+        <rect x="108.5" y="180" width="3" height="14" class="wick" rx="1.5"></rect>
+
+        <path id="off" class="flame-off"
+          d="M110,86
+             C96,110 88,126 88,146
+             c0,18 14,34 22,38
+             c8,4 24,4 32,0
+             c8,-4 22,-20 22,-38
+             c0,-20 -8,-36 -22,-60
+             c-6,-10 -10,-14 -10,-14
+             s-4,4 -10,14 z" />
+
+        <g id="on" class="flame-on">
+          <path class="outer" fill="url(#g-flame)"
+            d="M110,82
+               C94,110 86,130 86,150
+               c0,22 16,38 26,42
+               c10,4 26,4 36,0
+               c10,-4 26,-20 26,-42
+               c0,-20 -8,-40 -24,-66
+               c-8,-12 -12,-16 -12,-16
+               s-4,4 -12,16 z"/>
+          <path class="inner" fill="url(#g-core)"
+            d="M112,118
+               c-8,10 -12,20 -12,30
+               c0,14 10,24 18,28
+               c6,3 18,3 24,0
+               c8,-4 18,-14 18,-28
+               c0,-10 -4,-20 -12,-32
+               c-4,-6 -6,-8 -6,-8
+               s-2,2 -6,10z"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Photo masked by flame shape -->
+    <div class="photo-wrap">
+      <div class="flame-photo" id="flamePhoto">
+        <img src="images/photo.jpg" alt="your photo inside flame shape"/>
+      </div>
+    </div>
+
+    <div id="title" class="title">
+      <h1>happy 350 streak</h1>
+      <p>keep shining ✨</p>
+    </div>
+  </div>
+
+  <!-- Countdown -->
+  <div class="countdown" id="count"><div class="count-num" id="countNum">3</div></div>
+
+<script>
+  const offEl=document.getElementById('off');
+  const onEl=document.getElementById('on');
+  const title=document.getElementById('title');
+  const countBox=document.getElementById('count');
+  const countNum=document.getElementById('countNum');
+  const flamePhoto=document.getElementById('flamePhoto');
+
+  function runCountdown(cb){
+    const seq=['3','2','1']; let i=0;
+    function next(){ if(i>=seq.length){countBox.classList.add('hidden'); cb(); return;}
+      countNum.textContent=seq[i++]; countNum.style.animation='none'; void countNum.offsetWidth; countNum.style.animation=''; setTimeout(next,700);}
+    next();
+  }
+
+  function startTimeline(){
+    setTimeout(()=> offEl.classList.add('show'), 800);
+    setTimeout(()=>{
+      document.body.classList.add('lit');
+      onEl.classList.add('flicker'); onEl.classList.add('pulse');
+      title.classList.add('show');
+    }, 1600);
+    // after 5 seconds of burning, reveal the photo in the same flame shape
+    setTimeout(()=>{
+      onEl.style.opacity='0';
+      onEl.style.transform='scale(.98)';
+      flamePhoto.classList.add('show');
+    }, 1600 + 5000);
+  }
+
+  window.addEventListener('load', ()=> runCountdown(startTimeline), {once:true});
+</script>
+</body>
+</html>
